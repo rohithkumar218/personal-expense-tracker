@@ -332,18 +332,22 @@ function renderCategoryBreakdown(summary) {
   const grid = document.getElementById("categoryBreakdownGrid");
   if (!grid) return;
 
+  const totalSpent = Number(summary.total_spent || 0);
   grid.innerHTML = summary.category_breakdown
-    .map(
-      (item) => `
+    .map((item) => {
+      const amt = Number(item.amount || 0);
+      const sharePct = totalSpent > 0 ? ((amt / totalSpent) * 100).toFixed(1) : "0.0";
+      return `
       <div class="category-chip-card">
         <div class="category-chip-top">
           <span class="cat-dot" style="background-color: ${CATEGORY_COLORS[item.category] || "#4f46e5"};"></span>
           <span>${escapeHtml(item.category)}</span>
+          <span class="cat-share mono-num">${sharePct}%</span>
         </div>
         <div class="category-chip-amount mono-num">${escapeHtml(item.amount_formatted)}</div>
       </div>
-    `
-    )
+    `;
+    })
     .join("");
 }
 
@@ -706,6 +710,15 @@ function initBudgetPage() {
   const errBox = document.getElementById("budgetFormError");
 
   if (!form) return;
+
+  form.querySelectorAll(".budget-preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (amountInput && btn.dataset.amount) {
+        amountInput.value = btn.dataset.amount;
+        amountInput.focus();
+      }
+    });
+  });
 
   monthInput?.addEventListener("change", () => {
     if (monthInput.value) {
