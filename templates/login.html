@@ -45,15 +45,26 @@
 
         <div class="form-group">
           <label for="loginPassword" class="form-label">Password <span class="required">*</span></label>
-          <input
-            type="password"
-            id="loginPassword"
-            name="password"
-            class="form-control"
-            placeholder="Enter your password"
-            autocomplete="current-password"
-            required
-          />
+          <div class="password-input-wrap">
+            <input
+              type="password"
+              id="loginPassword"
+              name="password"
+              class="form-control"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            />
+            <button
+              type="button"
+              class="password-toggle-btn"
+              data-target="loginPassword"
+              aria-label="Show password"
+              aria-pressed="false"
+            >
+              <i data-lucide="eye"></i>
+            </button>
+          </div>
         </div>
 
         <button type="submit" class="btn btn-primary btn-full auth-submit-btn">
@@ -68,10 +79,34 @@
     </div>
   </div>
   <script>
+    function renderPasswordToggleIcon(btn, visible) {
+      btn.setAttribute("aria-pressed", visible ? "true" : "false");
+      btn.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+      btn.innerHTML = `<i data-lucide="${visible ? "eye-off" : "eye"}"></i>`;
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    function initPasswordToggles() {
+      document.querySelectorAll(".password-toggle-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetId = btn.getAttribute("data-target");
+          const input = targetId ? document.getElementById(targetId) : null;
+          if (!input) return;
+          const showText = input.type === "password";
+          input.type = showText ? "text" : "password";
+          renderPasswordToggleIcon(btn, showText);
+          input.focus();
+        });
+      });
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
       if (window.lucide && typeof window.lucide.createIcons === "function") {
         window.lucide.createIcons();
       }
+      initPasswordToggles();
       const savedTheme = window.localStorage.getItem("finledger_theme");
       if (savedTheme === "dark") {
         document.documentElement.setAttribute("data-theme", "dark");

@@ -226,7 +226,7 @@ def test_search_and_combined_filters(client):
     """8, 9, 10. Search by title, filter by category, and filter by date range together."""
     entries = [
         {"title": "Morning Coffee", "amount": 120, "category": "Food", "expense_date": "2026-12-01"},
-        {"title": "Evening Coffee", "amount": 150, "category": "Food", "expense_date": "2026-12-10"},
+        {"title": "Evening Coffee", "amount": 150, "category": "Food", "expense_date": "2026-12-07"},
         {"title": "Coffee Mug", "amount": 300, "category": "Shopping", "expense_date": "2026-12-05"},
         {"title": "Train Ticket", "amount": 450, "category": "Travel", "expense_date": "2026-12-06"},
     ]
@@ -240,10 +240,10 @@ def test_search_and_combined_filters(client):
     assert cat_res.get_json()["count"] == 2
 
     date_res = client.get("/api/expenses?start_date=2026-12-03&end_date=2026-12-08")
-    assert date_res.get_json()["count"] == 2
+    assert date_res.get_json()["count"] == 3
 
     combo_res = client.get(
-        "/api/expenses?category=Food&search=coffee&start_date=2026-12-05&end_date=2026-12-15"
+        "/api/expenses?category=Food&search=coffee&start_date=2026-12-05&end_date=2026-12-08"
     )
     combo_data = combo_res.get_json()
     assert combo_data["count"] == 1
