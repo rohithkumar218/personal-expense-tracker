@@ -170,6 +170,13 @@ function hideFormError(el) {
   el.classList.add("is-hidden");
 }
 
+const FUTURE_DATE_ERROR_MESSAGE = "Future dates are not allowed. Please select today or a previous date.";
+
+function syncExpenseDateMax(dateInput) {
+  if (!dateInput) return;
+  dateInput.max = getTodayIso();
+}
+
 function openExpenseModal(expense = null) {
   const modal = document.getElementById("expenseModal");
   const titleEl = document.getElementById("expenseModalTitle");
@@ -183,6 +190,7 @@ function openExpenseModal(expense = null) {
   const btnText = document.getElementById("saveExpenseBtnText");
 
   hideFormError(errBox);
+  syncExpenseDateMax(dateInput);
 
   if (expense) {
     if (titleEl) titleEl.textContent = "Edit Expense";
@@ -200,7 +208,12 @@ function openExpenseModal(expense = null) {
     nameInput.value = "";
     amountInput.value = "";
     catInput.value = "Food";
-    dateInput.value = `${state.selectedMonth}-${String(Math.min(new Date().getDate(), 28)).padStart(2, "0")}`;
+    const todayIso = getTodayIso();
+    const selectedPrefix = `${state.selectedMonth}-`;
+    dateInput.value = todayIso.startsWith(selectedPrefix) ? todayIso : `${state.selectedMonth}-01`;
+    if (dateInput.value > todayIso) {
+      dateInput.value = todayIso;
+    }
     descInput.value = "";
   }
 
@@ -224,8 +237,12 @@ function validateExpensePayload(raw) {
   if (!CATEGORIES.includes(raw.category)) {
     return { ok: false, error: "Please select a valid expense category." };
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw.expense_date || "")) {
+  const dateStr = (raw.expense_date || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
     return { ok: false, error: "Please provide a valid expense date (YYYY-MM-DD)." };
+  }
+  if (dateStr > getTodayIso()) {
+    return { ok: false, error: FUTURE_DATE_ERROR_MESSAGE };
   }
   return {
     ok: true,
@@ -233,13 +250,24 @@ function validateExpensePayload(raw) {
       title,
       amount: raw.amount,
       category: raw.category,
-      expense_date: raw.expense_date,
+      expense_date: dateStr,
       description: (raw.description || "").trim(),
     },
   };
 }
 
 function initExpenseModal() {
+  const dateInput = document.getElementById("expenseDateInput");
+  syncExpenseDateMax(dateInput);
+  dateInput?.addEventListener("input", () => {
+    syncExpenseDateMax(dateInput);
+    const errBox = document.getElementById("expenseFormError");
+    if (dateInput.value && dateInput.value > getTodayIso()) {
+      showFormError(errBox, FUTURE_DATE_ERROR_MESSAGE);
+    } else {
+      hideFormError(errBox);
+    }
+  });
   document.getElementById("openAddModalTopBtn")?.addEventListener("click", () => openExpenseModal(null));
   document.getElementById("openAddModalSidebarBtn")?.addEventListener("click", () => openExpenseModal(null));
   document.getElementById("emptyAddExpenseBtn")?.addEventListener("click", () => openExpenseModal(null));

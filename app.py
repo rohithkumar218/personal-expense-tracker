@@ -126,8 +126,11 @@ def validate_category(raw_category: Any) -> str:
     return cleaned
 
 
-def validate_date(raw_date: Any, field_name: str = "Expense date") -> str:
-    """Validate strict YYYY-MM-DD calendar date."""
+FUTURE_DATE_ERROR_MESSAGE = "Future dates are not allowed. Please select today or a previous date."
+
+
+def validate_date(raw_date: Any, field_name: str = "Expense date", *, allow_future: bool = True) -> str:
+    """Validate strict YYYY-MM-DD calendar date and optionally reject future dates."""
     if raw_date is None or not isinstance(raw_date, str):
         raise ValueError(f"{field_name} is required.")
     cleaned = raw_date.strip()
@@ -139,6 +142,8 @@ def validate_date(raw_date: Any, field_name: str = "Expense date") -> str:
         raise ValueError(f"{field_name} '{cleaned}' is not a valid calendar date.") from exc
     if parsed.year < 1900 or parsed.year > 2100:
         raise ValueError(f"{field_name} year must be between 1900 and 2100.")
+    if not allow_future and parsed.date() > datetime.now().date():
+        raise ValueError(FUTURE_DATE_ERROR_MESSAGE)
     return cleaned
 
 
@@ -284,7 +289,7 @@ def create_expense(
     title = validate_title(payload.get("title"))
     amount_paise = parse_amount_to_paise(payload.get("amount"), allow_zero=False)
     category = validate_category(payload.get("category"))
-    expense_date = validate_date(payload.get("expense_date"), "Expense date")
+    expense_date = validate_date(payload.get("expense_date"), "Expense date", allow_future=False)
     description = validate_description(payload.get("description"))
     now = utc_now_iso()
 
@@ -339,9 +344,9 @@ def update_expense(
             else validate_category(existing["category"])
         )
         expense_date = (
-            validate_date(payload["expense_date"], "Expense date")
+            validate_date(payload["expense_date"], "Expense date", allow_future=False)
             if "expense_date" in payload
-            else validate_date(existing["expense_date"], "Expense date")
+            else validate_date(existing["expense_date"], "Expense date", allow_future=False)
         )
         description = (
             validate_description(payload["description"])

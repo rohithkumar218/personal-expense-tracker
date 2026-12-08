@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 import pytest
 
-from app import create_app
+from app import FUTURE_DATE_ERROR_MESSAGE, create_app
 from database import get_connection
 
 
@@ -316,3 +318,83 @@ def test_database_persistence_across_app_restarts(app_instance):
     with get_connection(db_file) as conn:
         count_row = conn.execute("SELECT COUNT(*) AS c FROM expenses").fetchone()
         assert count_row["c"] == 1
+
+
+def test_future_and_valid_past_or_today_dates_on_create_and_edit(client):
+    """Verify past and today dates succeed while future dates fail on create and edit."""
+    today_str = date.today().isoformat()
+    past_str = (date.today() - timedelta(days=3)).isoformat()
+    future_str = (date.today() + timedelta(days=1)).isoformat()
+
+    # Adding an expense with a past date succeeds
+    past_resp = client.post(
+        "/api/expenses",
+        json={
+            "title": "Past Expense",
+            "amount": 180,
+            "category": "Food",
+            "expense_date": past_str,
+        },
+        headers=auth_headers(client.csrf_token),
+    )
+    assert past_resp.status_code == 201
+    created_expense = past_resp.get_json()["expense"]
+    assert created_expense["expense_date"] == past_str
+
+    # Adding an expense with today's date succeeds
+    today_resp = client.post(
+        "/api/expenses",
+        json={
+            "title": "Today Expense",
+            "amount": 220,
+            "category": "Travel",
+            "expense_date": today_str,
+        },
+        headers=auth_headers(client.csrf_token),
+    )
+    assert today_resp.status_code == 201
+    assert today_resp.get_json()["expense"]["expense_date"] == today_str
+
+    # Adding an expense with a future date fails with HTTP 400 and exact message
+    future_create_resp = client.post(
+        "/api/expenses",
+        json={
+            "title": "Future Expense",
+            "amount": 300,
+            "category": "Entertainment",
+            "expense_date": future_str,
+        },
+        headers=auth_headers(client.csrf_token),
+    )
+    assert future_create_resp.status_code == 400
+    assert future_create_resp.get_json()["error"] == FUTURE_DATE_ERROR_MESSAGE
+
+    # Editing an expense to a future date fails with HTTP 400 and leaves record unchanged
+    future_edit_resp = client.put(
+        f"/api/expenses/{created_expense['id']}",
+        json={
+            "title": "Past Expense",
+            "amount": 180,
+            "category": "Food",
+            "expense_date": future_str,
+        },
+        headers=auth_headers(client.csrf_token),
+    )
+    assert future_edit_resp.status_code == 400
+    assert future_edit_resp.get_json()["error"] == FUTURE_DATE_ERROR_MESSAGE
+
+    # Editing an expense to another valid past date succeeds
+    updated_past_str = (date.today() - timedelta(days=1)).isoformat()
+    valid_edit_resp = client.put(
+        f"/api/expenses/{created_expense['id']}",
+        json={
+            "title": "Updated Past Expense",
+            "amount": 210,
+            "category": "Food",
+            "expense_date": updated_past_str,
+        },
+        headers=auth_headers(client.csrf_token),
+    )
+    assert valid_edit_resp.status_code == 200
+    assert valid_edit_resp.get_json()["expense"]["expense_date"] == updated_past_str
+    assert valid_edit_resp.get_json()["expense"]["amount"] == 210.0

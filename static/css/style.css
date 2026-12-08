@@ -859,6 +859,7 @@ textarea {
 .filter-grid .form-group { margin-bottom: 0; }
 .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .form-label { font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); }
+.form-hint { font-size: 0.76rem; color: var(--text-muted); }
 .required { color: var(--danger); }
 .optional { color: var(--text-muted); font-weight: 400; }
 
