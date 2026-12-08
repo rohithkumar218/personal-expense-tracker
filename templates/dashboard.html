@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — FinLedger Personal Expense Tracker{% endblock %}
+{% block page_heading %}Financial Overview{% endblock %}
+{% block page_subtitle %}Real-time expense analytics, monthly budget tracking, and recent activity.{% endblock %}
+
+{% block content %}
+<!-- KPI Summary Cards -->
+<section class="kpi-grid" aria-label="Summary Metrics">
+  <article class="card kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">Total Spent</span>
+      <span class="kpi-icon kpi-icon-primary"><i data-lucide="indian-rupee"></i></span>
+    </div>
+    <div id="kpiTotalSpent" class="kpi-value mono-num">₹0</div>
+    <div id="kpiTotalSpentMeta" class="kpi-meta">Selected period spending</div>
+  </article>
+
+  <article class="card kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">Total Expenses</span>
+      <span class="kpi-icon kpi-icon-info"><i data-lucide="hash"></i></span>
+    </div>
+    <div id="kpiTotalCount" class="kpi-value mono-num">0</div>
+    <div id="kpiTotalCountMeta" class="kpi-meta">Recorded transactions</div>
+  </article>
+
+  <article class="card kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">Monthly Budget</span>
+      <span class="kpi-icon kpi-icon-neutral"><i data-lucide="target"></i></span>
+    </div>
+    <div id="kpiMonthlyBudget" class="kpi-value mono-num">₹0</div>
+    <div id="kpiBudgetMonthMeta" class="kpi-meta">Set budget in Budget tab</div>
+  </article>
+
+  <article class="card kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">Remaining Budget</span>
+      <span class="kpi-icon kpi-icon-success" id="kpiRemainingIcon"><i data-lucide="wallet-cards"></i></span>
+    </div>
+    <div id="kpiRemainingBudget" class="kpi-value mono-num">₹0</div>
+    <div id="kpiRemainingMeta" class="kpi-meta">Available balance</div>
+  </article>
+</section>
+
+<!-- Monthly Budget Progress & Highest Category Row -->
+<section class="split-banner-grid">
+  <article class="card budget-progress-card">
+    <div class="card-header-row">
+      <div>
+        <h2 class="card-title">Monthly Budget Progress</h2>
+        <p id="budgetProgressCaption" class="card-subtitle">Track utilization for the selected month</p>
+      </div>
+      <span id="budgetUtilizationBadge" class="badge badge-neutral mono-num">0%</span>
+    </div>
+    <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="budgetProgressBarTrack">
+      <div id="budgetProgressFill" class="progress-fill" style="width: 0%;"></div>
+    </div>
+    <div class="progress-stats">
+      <span id="budgetSpentLabel" class="mono-num">Spent: ₹0</span>
+      <span id="budgetLimitLabel" class="mono-num">Budget: ₹0</span>
+    </div>
+  </article>
+
+  <article class="card highlight-card">
+    <div class="card-header-row">
+      <div>
+        <h2 class="card-title">Highest Spending Category</h2>
+        <p class="card-subtitle">Top expense driver this period</p>
+      </div>
+      <span class="kpi-icon kpi-icon-warning"><i data-lucide="trending-up"></i></span>
+    </div>
+    <div class="highlight-body">
+      <div id="highestCategoryName" class="highlight-title">None yet</div>
+      <div id="highestCategoryAmount" class="highlight-amount mono-num">₹0</div>
+    </div>
+  </article>
+</section>
+
+<!-- Category Spending Breakdown Strip -->
+<section class="card category-strip-card">
+  <div class="card-header-row">
+    <div>
+      <h2 class="card-title">Spending by Category</h2>
+      <p class="card-subtitle">Totals across all six predefined categories</p>
+    </div>
+  </div>
+  <div id="categoryBreakdownGrid" class="category-breakdown-grid"></div>
+</section>
+
+<!-- Interactive Charts Grid -->
+<section class="charts-grid">
+  <article class="card chart-card">
+    <div class="card-header-row">
+      <div>
+        <h2 class="card-title">Category Distribution</h2>
+        <p class="card-subtitle">Share of spending by category</p>
+      </div>
+    </div>
+    <div class="chart-canvas-wrap">
+      <canvas id="categoryDoughnutChart"></canvas>
+      <div id="doughnutEmptyState" class="chart-empty is-hidden">No category data to display</div>
+    </div>
+  </article>
+
+  <article class="card chart-card">
+    <div class="card-header-row">
+      <div>
+        <h2 class="card-title">Monthly Spending Trend</h2>
+        <p class="card-subtitle">Total expenditure across months</p>
+      </div>
+    </div>
+    <div class="chart-canvas-wrap">
+      <canvas id="monthlyBarChart"></canvas>
+      <div id="barEmptyState" class="chart-empty is-hidden">No monthly trend data yet</div>
+    </div>
+  </article>
+</section>
+
+<!-- Recent Transactions Section -->
+<section class="card table-card">
+  <div class="card-header-row">
+    <div>
+      <h2 class="card-title">Recent Transactions</h2>
+      <p class="card-subtitle">Newest expenses first — edit or remove entries anytime</p>
+    </div>
+    <a href="/transactions" class="btn btn-ghost">
+      <span>View All</span>
+      <i data-lucide="arrow-right"></i>
+    </a>
+  </div>
+
+  <div id="dashboardLoadingState" class="loading-state is-hidden">
+    <div class="spinner"></div>
+    <span>Loading expenses...</span>
+  </div>
+
+  <div id="dashboardEmptyState" class="empty-state is-hidden">
+    <i data-lucide="inbox"></i>
+    <h3>No expenses recorded yet</h3>
+    <p>Start logging your daily expenses to see real-time totals, charts, and budget progress.</p>
+    <button id="emptyAddExpenseBtn" class="btn btn-primary" type="button">
+      <i data-lucide="plus"></i>
+      <span>Add First Expense</span>
+    </button>
+  </div>
+
+  <div id="dashboardTableWrap" class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Expense</th>
+          <th>Category</th>
+          <th>Date</th>
+          <th class="text-right">Amount</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="recentTransactionsBody"></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

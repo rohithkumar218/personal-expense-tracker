@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions — FinLedger Personal Expense Tracker{% endblock %}
+{% block page_heading %}Expense Transactions{% endblock %}
+{% block page_subtitle %}Search, filter, edit, or delete recorded expenses ordered newest first.{% endblock %}
+
+{% block content %}
+<!-- Search and Filter Bar -->
+<section class="card filter-card" aria-label="Search and Filter Controls">
+  <div class="filter-grid">
+    <div class="form-group">
+      <label for="searchTitleInput" class="form-label">Search by Title</label>
+      <div class="input-with-icon">
+        <i data-lucide="search"></i>
+        <input
+          type="text"
+          id="searchTitleInput"
+          class="form-control"
+          placeholder="Search expense title..."
+        />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="filterCategorySelect" class="form-label">Category</label>
+      <select id="filterCategorySelect" class="form-control">
+        <option value="all">All Categories</option>
+        {% for cat in categories %}
+        <option value="{{ cat }}">{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="filterStartDateInput" class="form-label">From Date</label>
+      <input type="date" id="filterStartDateInput" class="form-control" />
+    </div>
+
+    <div class="form-group">
+      <label for="filterEndDateInput" class="form-label">To Date</label>
+      <input type="date" id="filterEndDateInput" class="form-control" />
+    </div>
+  </div>
+
+  <div class="filter-actions-row">
+    <div id="filterResultSummary" class="filter-summary">Showing all expenses</div>
+    <div class="filter-buttons">
+      <button id="resetFiltersBtn" class="btn btn-secondary btn-sm" type="button">
+        <i data-lucide="rotate-ccw"></i>
+        <span>Reset Filters</span>
+      </button>
+      <a id="exportCsvLink" href="/api/expenses/export" class="btn btn-ghost btn-sm">
+        <i data-lucide="download"></i>
+        <span>Export CSV</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Transactions Table Card -->
+<section class="card table-card">
+  <div class="card-header-row">
+    <div>
+      <h2 class="card-title">Recorded Expenses</h2>
+      <p class="card-subtitle">Sorted by date (newest first) — combined filters apply automatically</p>
+    </div>
+    <div class="sort-control">
+      <label for="sortBySelect" class="sr-only">Sort by</label>
+      <select id="sortBySelect" class="form-control form-control-sm">
+        <option value="date_desc">Date: Newest First</option>
+        <option value="date_asc">Date: Oldest First</option>
+        <option value="amount_desc">Amount: High to Low</option>
+        <option value="amount_asc">Amount: Low to High</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="transactionsLoadingState" class="loading-state is-hidden">
+    <div class="spinner"></div>
+    <span>Loading transactions...</span>
+  </div>
+
+  <div id="transactionsEmptyState" class="empty-state is-hidden">
+    <i data-lucide="file-search"></i>
+    <h3>No matching expenses found</h3>
+    <p>Try clearing your filters or add a new expense entry to get started.</p>
+    <button id="emptyTxAddBtn" class="btn btn-primary" type="button">
+      <i data-lucide="plus"></i>
+      <span>Add Expense</span>
+    </button>
+  </div>
+
+  <div id="transactionsTableWrap" class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Category</th>
+          <th>Date</th>
+          <th>Description</th>
+          <th class="text-right">Amount</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="allTransactionsBody"></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Monthly Budget — FinLedger Personal Expense Tracker{% endblock %}
+{% block page_heading %}Monthly Budget Management{% endblock %}
+{% block page_subtitle %}Set monthly spending limits, monitor remaining balance, and catch overspending early.{% endblock %}
+
+{% block content %}
+<section class="budget-layout-grid">
+  <!-- Budget Form Card -->
+  <article class="card budget-form-card">
+    <div class="card-header-row">
+      <div>
+        <h2 class="card-title">Configure Monthly Budget</h2>
+        <p class="card-subtitle">Saved per calendar month in SQLite</p>
+      </div>
+    </div>
+
+    <form id="budgetForm" novalidate>
+      <div id="budgetFormError" class="form-error-box is-hidden" role="alert"></div>
+
+      <div class="form-group">
+        <label for="budgetMonthInput" class="form-label">Calendar Month <span class="required">*</span></label>
+        <input type="month" id="budgetMonthInput" name="month_year" class="form-control" required />
+      </div>
+
+      <div class="form-group">
+        <label for="budgetAmountInput" class="form-label">Monthly Budget Limit (₹) <span class="required">*</span></label>
+        <input
+          type="number"
+          id="budgetAmountInput"
+          name="budget"
+          class="form-control"
+          placeholder="e.g., 5000"
+          step="0.01"
+          min="0.01"
+          required
+        />
+      </div>
+
+      <button id="saveBudgetBtn" type="submit" class="btn btn-primary btn-full">
+        <i data-lucide="check"></i>
+        <span>Save Monthly Budget</span>
+      </button>
+    </form>
+  </article>
+
+  <!-- Live Budget Status Card -->
+  <article class="card budget-status-card">
+    <div class="card-header-row">
+      <div>
+        <h2 class="card-title">Budget Health Summary</h2>
+        <p id="budgetStatusMonthCaption" class="card-subtitle">Selected month overview</p>
+      </div>
+      <span id="budgetHealthBadge" class="badge badge-neutral">On Track</span>
+    </div>
+
+    <div class="budget-metrics-list">
+      <div class="budget-metric-item">
+        <span class="budget-metric-label">Monthly Budget</span>
+        <span id="budgetPageLimitValue" class="budget-metric-value mono-num">₹0</span>
+      </div>
+      <div class="budget-metric-item">
+        <span class="budget-metric-label">Total Spent</span>
+        <span id="budgetPageSpentValue" class="budget-metric-value mono-num">₹0</span>
+      </div>
+      <div class="budget-metric-item">
+        <span class="budget-metric-label">Remaining Budget</span>
+        <span id="budgetPageRemainingValue" class="budget-metric-value mono-num">₹0</span>
+      </div>
+    </div>
+
+    <div class="progress-track progress-track-lg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="budgetPageProgressTrack">
+      <div id="budgetPageProgressFill" class="progress-fill" style="width: 0%;"></div>
+    </div>
+
+    <div id="budgetPageWarningBox" class="inline-warning is-hidden" role="alert">
+      <i data-lucide="alert-octagon"></i>
+      <span id="budgetPageWarningText">Warning: Spending has exceeded your monthly budget.</span>
+    </div>
+  </article>
+</section>
+{% endblock %}

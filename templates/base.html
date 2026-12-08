@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}FinLedger — Personal Expense Tracker{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body data-active-page="{{ active_page | default('dashboard') }}">
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-header">
+        <a href="/" class="brand">
+          <div class="brand-mark">
+            <i data-lucide="wallet"></i>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">FinLedger</span>
+            <span class="brand-sub">INU Expense Suite</span>
+          </div>
+        </a>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close navigation menu">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <nav class="nav-list">
+        <a href="/" class="nav-link {% if active_page == 'dashboard' %}is-active{% endif %}" data-nav="dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="/transactions" class="nav-link {% if active_page == 'transactions' %}is-active{% endif %}" data-nav="transactions">
+          <i data-lucide="receipt-text"></i>
+          <span>Transactions</span>
+        </a>
+        <a href="/budget" class="nav-link {% if active_page == 'budget' %}is-active{% endif %}" data-nav="budget">
+          <i data-lucide="piggy-bank"></i>
+          <span>Monthly Budget</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="openAddModalSidebarBtn" class="btn btn-primary btn-full" type="button">
+          <i data-lucide="plus"></i>
+          <span>Add Expense</span>
+        </button>
+
+        <div class="theme-switch-row">
+          <span class="theme-label">Appearance</span>
+          <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Toggle dark mode">
+            <i data-lucide="moon" id="themeIconMoon"></i>
+            <i data-lucide="sun" id="themeIconSun" class="is-hidden"></i>
+            <span id="themeToggleText">Dark Mode</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="openSidebarBtn" class="icon-btn mobile-only" aria-label="Open navigation menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div>
+            <h1 class="page-title">{% block page_heading %}Expense Overview{% endblock %}</h1>
+            <p class="page-subtitle">{% block page_subtitle %}Track spending, category distribution, and monthly budget health.{% endblock %}</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="month-picker-group">
+            <label for="globalMonthInput" class="sr-only">Select Month</label>
+            <i data-lucide="calendar"></i>
+            <input type="month" id="globalMonthInput" class="month-input" title="Select calendar month" />
+          </div>
+          <button id="openAddModalTopBtn" class="btn btn-primary" type="button">
+            <i data-lucide="plus"></i>
+            <span>New Expense</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Budget Exceeded Warning Banner -->
+      <div id="budgetExceededBanner" class="alert-banner alert-danger is-hidden" role="alert">
+        <div class="alert-content">
+          <i data-lucide="alert-triangle"></i>
+          <div>
+            <strong>Monthly Budget Exceeded!</strong>
+            <span id="budgetExceededDetail">Your spending has exceeded the monthly budget.</span>
+          </div>
+        </div>
+        <a href="/budget" class="alert-link">Adjust Budget</a>
+      </div>
+
+      <main class="main-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Add / Edit Expense Modal -->
+  <div id="expenseModal" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="expenseModalTitle" class="modal-title">Add Expense</h2>
+        <button id="closeExpenseModalBtn" class="icon-btn" type="button" aria-label="Close modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <form id="expenseForm" novalidate>
+        <input type="hidden" id="expenseIdInput" name="id" />
+        <div id="expenseFormError" class="form-error-box is-hidden" role="alert"></div>
+
+        <div class="form-group">
+          <label for="expenseTitleInput" class="form-label">Expense Title <span class="required">*</span></label>
+          <input
+            type="text"
+            id="expenseTitleInput"
+            name="title"
+            class="form-control"
+            placeholder="e.g., Lunch, Bus Pass, Groceries"
+            maxlength="120"
+            required
+          />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="expenseAmountInput" class="form-label">Amount (₹) <span class="required">*</span></label>
+            <input
+              type="number"
+              id="expenseAmountInput"
+              name="amount"
+              class="form-control"
+              placeholder="0.00"
+              step="0.01"
+              min="0.01"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="expenseCategoryInput" class="form-label">Category <span class="required">*</span></label>
+            <select id="expenseCategoryInput" name="category" class="form-control" required>
+              {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="expenseDateInput" class="form-label">Expense Date <span class="required">*</span></label>
+          <input
+            type="date"
+            id="expenseDateInput"
+            name="expense_date"
+            class="form-control"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="expenseDescriptionInput" class="form-label">Description <span class="optional">(Optional)</span></label>
+          <textarea
+            id="expenseDescriptionInput"
+            name="description"
+            class="form-control"
+            rows="2"
+            maxlength="400"
+            placeholder="Add a note or receipt reference..."
+          ></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button id="cancelExpenseModalBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="saveExpenseBtn" class="btn btn-primary" type="submit">
+            <span id="saveExpenseBtnText">Save Expense</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteConfirmModal" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="deleteModalTitle" class="modal-title">Confirm Deletion</h2>
+        <button id="closeDeleteModalBtn" class="icon-btn" type="button" aria-label="Close confirmation dialog">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <p class="confirm-text">
+        Are you sure you want to delete <strong id="deleteTargetTitle">this expense</strong>? This action permanently removes the record and updates your summary.
+      </p>
+      <div class="modal-footer">
+        <button id="cancelDeleteBtn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="confirmDeleteBtn" class="btn btn-danger" type="button">Delete Expense</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
