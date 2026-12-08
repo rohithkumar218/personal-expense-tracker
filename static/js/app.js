@@ -124,15 +124,33 @@ function initSidebar() {
   backdrop?.addEventListener("click", closeMenu);
 }
 
+function getCsrfToken() {
+  const meta = document.querySelector('meta[name="csrf-token"]');
+  return meta ? (meta.getAttribute("content") || "") : "";
+}
+
 /* API Helper */
 async function apiRequest(url, options = {}) {
+  const method = (options.method || "GET").toUpperCase();
+  const headers = {
+    "Content-Type": "application/json",
+    ...(options.headers || {}),
+  };
+  if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
+    const csrf = getCsrfToken();
+    if (csrf && !headers["X-CSRF-Token"]) {
+      headers["X-CSRF-Token"] = csrf;
+    }
+  }
   const response = await fetch(url, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {}),
-    },
+    credentials: "same-origin",
     ...options,
+    headers,
   });
+  if (response.status === 401 && !window.location.pathname.startsWith("/login")) {
+    window.location.href = "/login";
+    throw new Error("Session expired. Please log in again.");
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(data.error || `Request failed with status ${response.status}`);

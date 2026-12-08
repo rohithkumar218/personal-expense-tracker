@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token | default('') }}" />
   <title>{% block title %}Expense Tracker{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
@@ -51,6 +52,27 @@
           <span>Add Expense</span>
         </button>
 
+        {% if current_user %}
+        <div class="account-box" aria-label="Account Profile">
+          <div class="account-meta">
+            <span class="account-name" id="currentUserName">{{ current_user.full_name }}</span>
+            <span class="account-email" id="currentUserEmail">{{ current_user.email }}</span>
+          </div>
+          <form id="logoutForm" method="post" action="/logout" class="logout-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token | default('') }}" />
+            <button id="logoutBtn" type="submit" class="btn btn-ghost btn-sm btn-full">
+              <i data-lucide="log-out"></i>
+              <span>Logout</span>
+            </button>
+          </form>
+        </div>
+        {% else %}
+        <div class="auth-nav-actions">
+          <a href="/login" class="btn btn-secondary btn-sm btn-full">Sign In</a>
+          <a href="/register" class="btn btn-ghost btn-sm btn-full">Register</a>
+        </div>
+        {% endif %}
+
         <div class="theme-switch-row">
           <span class="theme-label">Appearance</span>
           <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Toggle dark mode">
@@ -76,6 +98,12 @@
         </div>
 
         <div class="topbar-right">
+          {% if current_user %}
+          <div class="topbar-user-pill" title="{{ current_user.email }}">
+            <i data-lucide="user-check"></i>
+            <span>{{ current_user.full_name }}</span>
+          </div>
+          {% endif %}
           <div class="month-picker-group">
             <label for="globalMonthInput" class="sr-only">Select Month</label>
             <i data-lucide="calendar"></i>

@@ -8,6 +8,46 @@ from app import create_app
 from database import get_connection
 
 
+def get_csrf_token(client, path: str = "/login") -> str:
+    """Extract CSRF token rendered in a page form."""
+    resp = client.get(path)
+    html = resp.get_data(as_text=True)
+    marker = 'name="csrf_token" value="'
+    idx = html.find(marker)
+    assert idx != -1, f"CSRF token not found on {path}"
+    start = idx + len(marker)
+    end = html.find('"', start)
+    return html[start:end]
+
+
+def register_and_login_client(
+    client,
+    *,
+    full_name: str = "Test User",
+    email: str = "tester@example.com",
+    password: str = "TestPass123",
+) -> str:
+    """Register a user and log in, returning the active session CSRF token."""
+    csrf = get_csrf_token(client, "/register")
+    resp = client.post(
+        "/api/auth/register",
+        json={
+            "full_name": full_name,
+            "email": email,
+            "password": password,
+            "confirm_password": password,
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert resp.status_code == 201
+    return resp.get_json()["csrf_token"]
+
+
+def auth_headers(csrf_token: str) -> dict[str, str]:
+    """Build JSON API headers including CSRF token."""
+    return {"X-CSRF-Token": csrf_token}
+
+
 @pytest.fixture()
 def app_instance(tmp_path):
     """Create an isolated Flask test app backed by a temporary SQLite database."""
@@ -19,9 +59,12 @@ def app_instance(tmp_path):
 
 @pytest.fixture()
 def client(app_instance):
-    """Return a Flask test client for the isolated test database."""
+    """Return an authenticated Flask test client for the isolated test database."""
     flask_app, _ = app_instance
-    return flask_app.test_client()
+    test_client = flask_app.test_client()
+    csrf = register_and_login_client(test_client)
+    test_client.csrf_token = csrf
+    return test_client
 
 
 def test_add_valid_expense(client):
@@ -35,6 +78,7 @@ def test_add_valid_expense(client):
             "expense_date": "2026-12-08",
             "description": "Client lunch near office",
         },
+        headers=auth_headers(client.csrf_token),
     )
     assert resp.status_code == 201
     data = resp.get_json()
@@ -57,6 +101,7 @@ def test_reject_zero_and_negative_amounts(client, bad_amount):
             "category": "Food",
             "expense_date": "2026-12-08",
         },
+        headers=auth_headers(client.csrf_token),
     )
     assert resp.status_code == 400
     assert "error" in resp.get_json()
@@ -73,6 +118,7 @@ def test_reject_empty_expense_titles(client, bad_title):
             "category": "Others",
             "expense_date": "2026-12-08",
         },
+        headers=auth_headers(client.csrf_token),
     )
     assert resp.status_code == 400
     assert "error" in resp.get_json()
@@ -89,6 +135,7 @@ def test_reject_invalid_categories(client, bad_category):
             "category": bad_category,
             "expense_date": "2026-12-08",
         },
+        headers=auth_headers(client.csrf_token),
     )
     assert resp.status_code == 400
     assert "error" in resp.get_json()
@@ -105,9 +152,12 @@ def test_reject_invalid_dates(client, bad_date):
             "category": "Travel",
             "expense_date": bad_date,
         },
+        headers=auth_headers(client.csrf_token),
     )
     assert resp.status_code == 400
     assert "error" in resp.get_json()
+
+
 def test_edit_expense_without_creating_duplicates(client):
     """6. Editing an expense updates in-place without creating duplicate rows."""
     created_resp = client.post(
@@ -118,6 +168,7 @@ def test_edit_expense_without_creating_duplicates(client):
             "category": "Travel",
             "expense_date": "2026-12-02",
         },
+        headers=auth_headers(client.csrf_token),
     )
     expense_id = created_resp.get_json()["expense"]["id"]
 
@@ -130,6 +181,7 @@ def test_edit_expense_without_creating_duplicates(client):
             "expense_date": "2026-12-03",
             "description": "Updated top-up",
         },
+        headers=auth_headers(client.csrf_token),
     )
     assert put_resp.status_code == 200
     updated = put_resp.get_json()["expense"]
@@ -147,13 +199,15 @@ def test_delete_expense_and_verify_updated_summaries(client):
     e1 = client.post(
         "/api/expenses",
         json={"title": "Snacks", "amount": 200, "category": "Food", "expense_date": "2026-12-04"},
+        headers=auth_headers(client.csrf_token),
     ).get_json()["expense"]
     e2 = client.post(
         "/api/expenses",
         json={"title": "Book", "amount": 400, "category": "Shopping", "expense_date": "2026-12-05"},
+        headers=auth_headers(client.csrf_token),
     ).get_json()["expense"]
 
-    del_resp = client.delete(f"/api/expenses/{e1['id']}")
+    del_resp = client.delete(f"/api/expenses/{e1['id']}", headers=auth_headers(client.csrf_token))
     assert del_resp.status_code == 200
 
     remaining = client.get("/api/expenses").get_json()["expenses"]
@@ -175,21 +229,17 @@ def test_search_and_combined_filters(client):
         {"title": "Train Ticket", "amount": 450, "category": "Travel", "expense_date": "2026-12-06"},
     ]
     for item in entries:
-        assert client.post("/api/expenses", json=item).status_code == 201
+        assert client.post("/api/expenses", json=item, headers=auth_headers(client.csrf_token)).status_code == 201
 
-    # Search by title
     search_res = client.get("/api/expenses?search=coffee")
     assert search_res.get_json()["count"] == 3
 
-    # Filter by category
     cat_res = client.get("/api/expenses?category=Food")
     assert cat_res.get_json()["count"] == 2
 
-    # Filter by date range
     date_res = client.get("/api/expenses?start_date=2026-12-03&end_date=2026-12-08")
     assert date_res.get_json()["count"] == 2
 
-    # Combined filters (category + search + date range)
     combo_res = client.get(
         "/api/expenses?category=Food&search=coffee&start_date=2026-12-05&end_date=2026-12-15"
     )
@@ -200,18 +250,12 @@ def test_search_and_combined_filters(client):
 
 def test_decimal_monetary_calculations(client):
     """11. Decimal / paise arithmetic avoids floating-point drift."""
-    client.post(
-        "/api/expenses",
-        json={"title": "Item A", "amount": "0.10", "category": "Others", "expense_date": "2026-12-01"},
-    )
-    client.post(
-        "/api/expenses",
-        json={"title": "Item B", "amount": "0.20", "category": "Others", "expense_date": "2026-12-02"},
-    )
-    client.post(
-        "/api/expenses",
-        json={"title": "Item C", "amount": "19.99", "category": "Shopping", "expense_date": "2026-12-03"},
-    )
+    for item in [
+        {"title": "Item A", "amount": "0.10", "category": "Others", "expense_date": "2026-12-01"},
+        {"title": "Item B", "amount": "0.20", "category": "Others", "expense_date": "2026-12-02"},
+        {"title": "Item C", "amount": "19.99", "category": "Shopping", "expense_date": "2026-12-03"},
+    ]:
+        assert client.post("/api/expenses", json=item, headers=auth_headers(client.csrf_token)).status_code == 201
 
     summary = client.get("/api/summary?month=2026-12").get_json()["summary"]
     assert summary["total_spent_paise"] == 2029
@@ -224,6 +268,12 @@ def test_database_persistence_across_app_restarts(app_instance):
     _, db_file = app_instance
     app_one = create_app(db_path=db_file)
     client_one = app_one.test_client()
+    csrf_one = register_and_login_client(
+        client_one,
+        full_name="Persist User",
+        email="persist@example.com",
+        password="PersistPass123",
+    )
 
     post_res = client_one.post(
         "/api/expenses",
@@ -233,14 +283,26 @@ def test_database_persistence_across_app_restarts(app_instance):
             "category": "Bills",
             "expense_date": "2026-12-07",
         },
+        headers=auth_headers(csrf_one),
     )
     assert post_res.status_code == 201
-    budget_res = client_one.post("/api/budget", json={"month_year": "2026-12", "budget": 5000})
+    budget_res = client_one.post(
+        "/api/budget",
+        json={"month_year": "2026-12", "budget": 5000},
+        headers=auth_headers(csrf_one),
+    )
     assert budget_res.status_code == 200
 
     # Simulate restart with a fresh Flask application bound to the same SQLite file
     app_two = create_app(db_path=db_file)
     client_two = app_two.test_client()
+    login_csrf = get_csrf_token(client_two, "/login")
+    login_resp = client_two.post(
+        "/api/auth/login",
+        json={"email": "persist@example.com", "password": "PersistPass123"},
+        headers={"X-CSRF-Token": login_csrf},
+    )
+    assert login_resp.status_code == 200
 
     expenses_after = client_two.get("/api/expenses").get_json()["expenses"]
     assert len(expenses_after) == 1

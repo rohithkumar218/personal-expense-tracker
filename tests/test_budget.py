@@ -5,14 +5,18 @@ from __future__ import annotations
 import pytest
 
 from app import create_app
+from tests.test_expenses import auth_headers, register_and_login_client
 
 
-def _make_client(tmp_path, db_name: str):
-    """Build a Flask test client backed by a unique temporary SQLite database."""
+def _make_client(tmp_path, db_name: str, email: str = "budget_tester@example.com"):
+    """Build an authenticated Flask test client backed by a unique temporary SQLite database."""
     db_file = tmp_path / db_name
     flask_app = create_app(db_path=db_file)
     flask_app.config["TESTING"] = True
-    return flask_app.test_client()
+    test_client = flask_app.test_client()
+    csrf = register_and_login_client(test_client, full_name="Budget Tester", email=email, password="BudgetPass123")
+    test_client.csrf_token = csrf
+    return test_client
 
 
 def _seed_official_assessment_data(client, month_prefix: str = "2026-12"):
@@ -20,6 +24,7 @@ def _seed_official_assessment_data(client, month_prefix: str = "2026-12"):
     budget_resp = client.post(
         "/api/budget",
         json={"month_year": month_prefix, "budget": 5000},
+        headers=auth_headers(client.csrf_token),
     )
     assert budget_resp.status_code == 200
 
@@ -43,7 +48,7 @@ def _seed_official_assessment_data(client, month_prefix: str = "2026-12"):
 
     created = []
     for exp in initial_expenses:
-        resp = client.post("/api/expenses", json=exp)
+        resp = client.post("/api/expenses", json=exp, headers=auth_headers(client.csrf_token))
         assert resp.status_code == 201
         created.append(resp.get_json()["expense"])
     return created
@@ -71,11 +76,19 @@ def test_meaningful_empty_state_responses(tmp_path):
 def test_monthly_budget_and_negative_remaining_when_exceeded(tmp_path):
     """Verify remaining budget becomes negative and budget_exceeded turns True over limit."""
     client = _make_client(tmp_path, "budget_exceeded.db")
-    assert client.post("/api/budget", json={"month_year": "2026-12", "budget": 1000}).status_code == 200
+    assert (
+        client.post(
+            "/api/budget",
+            json={"month_year": "2026-12", "budget": 1000},
+            headers=auth_headers(client.csrf_token),
+        ).status_code
+        == 200
+    )
     assert (
         client.post(
             "/api/expenses",
             json={"title": "Dinner", "category": "Food", "amount": 1250, "expense_date": "2026-12-08"},
+            headers=auth_headers(client.csrf_token),
         ).status_code
         == 201
     )
@@ -119,6 +132,7 @@ def test_official_scenario_1_edit_lunch_to_300(tmp_path):
             "amount": 300,
             "expense_date": lunch["expense_date"],
         },
+        headers=auth_headers(client.csrf_token),
     )
     assert update_resp.status_code == 200
 
@@ -134,7 +148,7 @@ def test_official_scenario_2_delete_movie(tmp_path):
     created = _seed_official_assessment_data(client, "2026-12")
     movie = next(item for item in created if item["title"] == "Movie")
 
-    del_resp = client.delete(f"/api/expenses/{movie['id']}")
+    del_resp = client.delete(f"/api/expenses/{movie['id']}", headers=auth_headers(client.csrf_token))
     assert del_resp.status_code == 200
 
     summary = client.get("/api/summary?month=2026-12").get_json()["summary"]
@@ -156,6 +170,7 @@ def test_official_scenario_3_add_3000_expense_exceeds_budget(tmp_path):
             "amount": 3000,
             "expense_date": "2026-12-06",
         },
+        headers=auth_headers(client.csrf_token),
     )
     assert add_resp.status_code == 201
 

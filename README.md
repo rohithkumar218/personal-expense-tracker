@@ -124,3 +124,16 @@ Initial five expenses (`Lunch` Food ₹250, `Bus Pass` Travel ₹800, `Movie` En
 * **Scenario 1 (Edit Lunch from ₹250 to ₹300)**: Total spending = **₹3,350**, remaining budget = **₹1,650**, Food = **₹1,500**.
 * **Scenario 2 (Delete Movie of ₹350 from initial ₹3,300)**: Total spending = **₹2,950**, remaining budget = **₹2,050**, total expenses = **4**.
 * **Scenario 3 (Add ₹3,000 expense to initial ₹3,300)**: Total spending = **₹6,300**, remaining budget = **-₹1,300**, budget-exceeded warning active.
+
+### Official Assessment Scenario Calculations (₹5,000 Monthly Budget)
+For the ₹5,000 monthly budget and five initial expenses (`Lunch` Food ₹250, `Bus Pass` Travel ₹800, `Movie` Entertainment ₹350, `Groceries` Food ₹1,200, `Internet` Bills ₹700):
+* **Initial state**: Total spending = **₹3,300**, remaining budget = **₹1,700**, total expenses = **5**, Food = **₹1,450**, Travel = **₹800**, Entertainment = **₹350**, Bills = **₹700**, highest spending category = **Food**.
+* **Scenario 1 (Edit Lunch from ₹250 to ₹300)**: Total spending = **₹3,350**, remaining budget = **₹1,650**, Food = **₹1,500**.
+* **Scenario 2 (Delete Movie of ₹350 from initial ₹3,300)**: Total spending = **₹2,950**, remaining budget = **₹2,050**, total expenses = **4**.
+* **Scenario 3 (Add ₹3,000 expense to initial ₹3,300)**: Total spending = **₹6,300**, remaining budget = **-₹1,300**, budget-exceeded warning active.
+
+## Known Limitations
+
+* Multi-user authentication uses server-signed Flask sessions with `pbkdf2:sha256` password hashes rather than an external OAuth/SSO provider or email verification flow.
+* PostgreSQL migration (`assign_unassigned_records_to_user`) is tested with SQLite in the automated test suite; live PostgreSQL execution requires a reachable `DATABASE_URL` connection string.
+* Chart.js and Lucide Icons are loaded from external CDN URLs in HTML templates.
