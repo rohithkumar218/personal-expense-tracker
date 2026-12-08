@@ -786,11 +786,35 @@ async function refreshCurrentView() {
   }
 }
 
+function initModalsKeyboard() {
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const deleteModal = document.getElementById("deleteConfirmModal");
+    const expenseModal = document.getElementById("expenseModal");
+    if (deleteModal && !deleteModal.classList.contains("is-hidden")) {
+      closeDeleteModal();
+    } else if (expenseModal && !expenseModal.classList.contains("is-hidden")) {
+      closeExpenseModal();
+    }
+  });
+
+  ["expenseModal", "deleteConfirmModal"].forEach((modalId) => {
+    const overlay = document.getElementById(modalId);
+    overlay?.addEventListener("click", (event) => {
+      if (event.target === overlay) {
+        if (modalId === "deleteConfirmModal") closeDeleteModal();
+        else closeExpenseModal();
+      }
+    });
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   initTheme();
   initSidebar();
   initExpenseModal();
   initDeleteModal();
+  initModalsKeyboard();
   initTransactionsFilters();
   initBudgetPage();
 
