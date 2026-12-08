@@ -1,4 +1,4 @@
-#Expense Tracker — Personal Expense Tracker
+##Expense Tracker — Personal Expense Tracker
 
 A full-stack personal expense tracking and monthly budget management web application built for the **INU Technology Solutions** fresher technical assessment using **Python (Flask)**, **SQLite**, **HTML5/CSS3/JavaScript**, **Chart.js**, and **Lucide Icons**.
 
