@@ -137,3 +137,7 @@ For the ₹5,000 monthly budget and five initial expenses (`Lunch` Food ₹250, 
 * Multi-user authentication uses server-signed Flask sessions with `pbkdf2:sha256` password hashes rather than an external OAuth/SSO provider or email verification flow.
 * PostgreSQL migration (`assign_unassigned_records_to_user`) is tested with SQLite in the automated test suite; live PostgreSQL execution requires a reachable `DATABASE_URL` connection string.
 * Chart.js and Lucide Icons are loaded from external CDN URLs in HTML templates.
+
+## AI Tools Usage
+
+This project was developed primarily with AI assistance for scaffolding the application structure, backend routes and database logic, frontend templates/scripts, unit tests, and documentation. I reviewed and tested the application, verified key workflows and budget/expense scenarios, organized the repository and screenshots, and refined the documentation to accurately reflect the implementation.
