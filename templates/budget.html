@@ -57,13 +57,31 @@
         <h2 class="card-title">Budget Health Summary</h2>
         <p id="budgetStatusMonthCaption" class="card-subtitle">Selected month overview</p>
       </div>
-      <span id="budgetHealthBadge" class="badge badge-neutral">On Track</span>
+      <div class="header-actions-inline">
+        <button id="editBudgetSummaryBtn" type="button" class="btn btn-secondary btn-sm">
+          <i data-lucide="pencil"></i>
+          <span>Edit Budget</span>
+        </button>
+        <span id="budgetHealthBadge" class="badge badge-neutral">On Track</span>
+      </div>
     </div>
 
     <div class="budget-metrics-list">
-      <div class="budget-metric-item">
+      <div class="budget-metric-item budget-metric-editable">
         <span class="budget-metric-label">Monthly Budget</span>
-        <span id="budgetPageLimitValue" class="budget-metric-value mono-num">₹0</span>
+        <div class="budget-inline-edit-group">
+          <span id="budgetPageLimitValue" class="budget-metric-value mono-num">₹0</span>
+          <input
+            type="number"
+            id="budgetInlineAmountInput"
+            class="form-control form-control-sm budget-inline-input is-hidden"
+            step="0.01"
+            min="0.01"
+            aria-label="Edit Monthly Budget Limit"
+          />
+          <button id="saveInlineBudgetBtn" type="button" class="btn btn-primary btn-sm is-hidden">Save</button>
+          <button id="cancelInlineBudgetBtn" type="button" class="btn btn-secondary btn-sm is-hidden">Cancel</button>
+        </div>
       </div>
       <div class="budget-metric-item">
         <span class="budget-metric-label">Total Spent</span>

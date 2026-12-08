@@ -703,13 +703,96 @@ function formatAbsRupees(val) {
   return Number.isInteger(num) ? `₹${num.toLocaleString("en-IN")}` : `₹${num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+function setInlineBudgetEditMode(editing, currentBudgetValue = "") {
+  const limitSpan = document.getElementById("budgetPageLimitValue");
+  const inlineInput = document.getElementById("budgetInlineAmountInput");
+  const saveBtn = document.getElementById("saveInlineBudgetBtn");
+  const cancelBtn = document.getElementById("cancelInlineBudgetBtn");
+  const editBtn = document.getElementById("editBudgetSummaryBtn");
+  const formAmountInput = document.getElementById("budgetAmountInput");
+
+  if (!limitSpan || !inlineInput || !saveBtn || !cancelBtn) return;
+
+  if (editing) {
+    limitSpan.classList.add("is-hidden");
+    inlineInput.classList.remove("is-hidden");
+    saveBtn.classList.remove("is-hidden");
+    cancelBtn.classList.remove("is-hidden");
+    editBtn?.classList.add("is-hidden");
+    const seedVal = currentBudgetValue || formAmountInput?.value || "";
+    inlineInput.value = seedVal;
+    inlineInput.focus();
+  } else {
+    limitSpan.classList.remove("is-hidden");
+    inlineInput.classList.add("is-hidden");
+    saveBtn.classList.add("is-hidden");
+    cancelBtn.classList.add("is-hidden");
+    editBtn?.classList.remove("is-hidden");
+  }
+}
+
 function initBudgetPage() {
   const form = document.getElementById("budgetForm");
   const monthInput = document.getElementById("budgetMonthInput");
   const amountInput = document.getElementById("budgetAmountInput");
   const errBox = document.getElementById("budgetFormError");
+  const editSummaryBtn = document.getElementById("editBudgetSummaryBtn");
+  const inlineInput = document.getElementById("budgetInlineAmountInput");
+  const saveInlineBtn = document.getElementById("saveInlineBudgetBtn");
+  const cancelInlineBtn = document.getElementById("cancelInlineBudgetBtn");
 
   if (!form) return;
+
+  editSummaryBtn?.addEventListener("click", () => {
+    setInlineBudgetEditMode(true, amountInput?.value || "");
+  });
+
+  cancelInlineBtn?.addEventListener("click", () => {
+    setInlineBudgetEditMode(false);
+  });
+
+  saveInlineBtn?.addEventListener("click", async () => {
+    hideFormError(errBox);
+    const monthVal = monthInput?.value || state.selectedMonth;
+    const rawVal = inlineInput?.value ?? "";
+    const budgetNum = Number(rawVal);
+
+    if (!/^\d{4}-\d{2}$/.test(monthVal)) {
+      showFormError(errBox, "Please select a valid calendar month (YYYY-MM).");
+      return;
+    }
+    if (!Number.isFinite(budgetNum) || budgetNum <= 0) {
+      showFormError(errBox, "Monthly budget must be greater than zero.");
+      return;
+    }
+
+    saveInlineBtn.disabled = true;
+    try {
+      await apiRequest("/api/budget", {
+        method: "POST",
+        body: JSON.stringify({ month_year: monthVal, budget: rawVal }),
+      });
+      if (amountInput) amountInput.value = rawVal;
+      setInlineBudgetEditMode(false);
+      showToast("Monthly budget updated.", "success");
+      await loadBudgetData();
+    } catch (err) {
+      showFormError(errBox, err.message);
+      showToast(err.message, "error");
+    } finally {
+      saveInlineBtn.disabled = false;
+    }
+  });
+
+  inlineInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      saveInlineBtn?.click();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setInlineBudgetEditMode(false);
+    }
+  });
 
   form.querySelectorAll(".budget-preset-btn").forEach((btn) => {
     btn.addEventListener("click", () => {

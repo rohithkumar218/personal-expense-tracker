@@ -800,6 +800,7 @@ textarea {
 
 /* Budget Page, States, Modals, Toasts & Responsive */
 .budget-layout-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 18px; }
+.header-actions-inline { display: flex; align-items: center; gap: 8px; }
 .budget-metrics-list { display: flex; flex-direction: column; gap: 12px; }
 .budget-metric-item {
   display: flex;
@@ -809,6 +810,8 @@ textarea {
   border-radius: var(--radius-md);
   background-color: var(--bg-subtle);
 }
+.budget-inline-edit-group { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.budget-inline-input { width: 120px; font-family: var(--font-mono); }
 .budget-metric-label { font-size: 0.88rem; color: var(--text-secondary); font-weight: 500; }
 .budget-metric-value { font-size: 1.05rem; font-weight: 700; }
 
