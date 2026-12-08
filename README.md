@@ -124,8 +124,8 @@ Initial five expenses (`Lunch` Food ₹250, `Bus Pass` Travel ₹800, `Movie` En
 * **Scenario 1 (Edit Lunch from ₹250 to ₹300)**: Total spending = **₹3,350**, remaining budget = **₹1,650**, Food = **₹1,500**.
 * **Scenario 2 (Delete Movie of ₹350 from initial ₹3,300)**: Total spending = **₹2,950**, remaining budget = **₹2,050**, total expenses = **4**.
 * **Scenario 3 (Add ₹3,000 expense to initial ₹3,300)**: Total spending = **₹6,300**, remaining budget = **-₹1,300**, budget-exceeded warning active.
-* **Scenario 4 (Add ₹1,150.50 Shopping expense to initial ₹3,300): Total spending = ₹4,450.50, remaining budget = ₹549.50, total expenses = 6, Shopping = ₹1,150.50, highest spending category = Food (₹1,450).
-* **Scenario 5 (Filter by Food category + date range + title search "Lunch"): Displays only matching Food expenses in the date window with "Lunch" in the title (₹250), without modifying total spending (₹3,300) or remaining budget (₹1,700).
+* Scenario 4 (Add ₹1,150.50 Shopping expense to initial ₹3,300): Total spending = ₹4,450.50, remaining budget = ₹549.50, total expenses = 6, Shopping = ₹1,150.50, highest spending category = Food (₹1,450).
+* Scenario 5 (Filter by Food category + date range + title search "Lunch"): Displays only matching Food expenses in the date window with "Lunch" in the title (₹250), without modifying total spending (₹3,300) or remaining budget (₹1,700).
 
 ### Official Assessment Scenario Calculations (₹5,000 Monthly Budget)
 For the ₹5,000 monthly budget and five initial expenses (`Lunch` Food ₹250, `Bus Pass` Travel ₹800, `Movie` Entertainment ₹350, `Groceries` Food ₹1,200, `Internet` Bills ₹700):
