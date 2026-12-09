@@ -132,12 +132,6 @@ For the ₹5,000 monthly budget and five initial expenses (`Lunch` Food ₹250, 
 * **Scenario 2 (Delete Movie of ₹350 from initial ₹3,300)**: Total spending = **₹2,950**, remaining budget = **₹2,050**, total expenses = **4**.
 * **Scenario 3 (Add ₹3,000 expense to initial ₹3,300)**: Total spending = **₹6,300**, remaining budget = **-₹1,300**, budget-exceeded warning active.
 
-## Known Limitations
-
-* Multi-user authentication uses server-signed Flask sessions with `pbkdf2:sha256` password hashes rather than an external OAuth/SSO provider or email verification flow.
-* PostgreSQL migration (`assign_unassigned_records_to_user`) is tested with SQLite in the automated test suite; live PostgreSQL execution requires a reachable `DATABASE_URL` connection string.
-* Chart.js and Lucide Icons are loaded from external CDN URLs in HTML templates.
-
 ## AI Tools Usage
 
 This project was developed primarily with AI assistance for scaffolding the application structure, backend routes and database logic, frontend templates/scripts, unit tests, and documentation. I reviewed and tested the application, verified key workflows and budget/expense scenarios, organized the repository and screenshots, and refined the documentation to accurately reflect the implementation.
@@ -150,3 +144,9 @@ This project was developed primarily with AI assistance for scaffolding the appl
   2. Click **Create an account** (or register) to create a new account, or sign in with an existing account.
   3. Once signed in, you can add, edit, search, filter, and delete expenses, set your monthly budget, view category and monthly charts, and test budget overrun warnings.
 - **Hosting Notes:** Hosted on Render. If the service has been idle, the initial page load or login may take a few seconds to spin up.
+
+## Known Limitations
+
+* Multi-user authentication uses server-signed Flask sessions with `pbkdf2:sha256` password hashes rather than an external OAuth/SSO provider or email verification flow.
+* PostgreSQL migration (`assign_unassigned_records_to_user`) is tested with SQLite in the automated test suite; live PostgreSQL execution requires a reachable `DATABASE_URL` connection string.
+* Chart.js and Lucide Icons are loaded from external CDN URLs in HTML templates.
