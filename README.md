@@ -141,3 +141,12 @@ For the ₹5,000 monthly budget and five initial expenses (`Lunch` Food ₹250, 
 ## AI Tools Usage
 
 This project was developed primarily with AI assistance for scaffolding the application structure, backend routes and database logic, frontend templates/scripts, unit tests, and documentation. I reviewed and tested the application, verified key workflows and budget/expense scenarios, organized the repository and screenshots, and refined the documentation to accurately reflect the implementation.
+
+## Live Demo & Access
+
+- **Live Application URL:** https://personal-expense-tracker-6onc.onrender.com
+- **How to Access:**
+  1. Open the live URL above in your browser.
+  2. Click **Create an account** (or register) to create a new account, or sign in with an existing account.
+  3. Once signed in, you can add, edit, search, filter, and delete expenses, set your monthly budget, view category and monthly charts, and test budget overrun warnings.
+- **Hosting Notes:** Hosted on Render. If the service has been idle, the initial page load or login may take a few seconds to spin up.
