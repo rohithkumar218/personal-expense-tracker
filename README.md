@@ -4,7 +4,7 @@ A full-stack personal expense tracking and monthly budget management web applica
 
 ## Project Overview
 
-FinLedger helps users record daily expenses, categorize spending across six predefined categories, monitor a calendar-month budget, detect budget overruns with negative remaining balances, and inspect category and monthly trends through interactive charts. All expense and budget records are persisted in SQLite on the backend rather than browser `localStorage`.
+Expense Tracker helps users record daily expenses, categorize spending across six predefined categories, monitor a calendar-month budget, detect budget overruns with negative remaining balances, and inspect category and monthly trends through interactive charts. All expense and budget records are persisted in SQLite on the backend rather than browser `localStorage`.
 
 ## Main Features
 
